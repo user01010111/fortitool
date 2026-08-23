@@ -1,7 +1,7 @@
 # fortitool
 
-Single static Go binary/library that decrypts and unpacks FortiOS firmware
-end-to-end. See README.md for the full pitch, supported-firmware table, and
+Single static Go binary/library that decrypts and unpacks supported FortiOS
+firmware formats. See README.md for the implemented-format table and
 acknowledgments. This file is for working on the code itself.
 
 ## Build / test
@@ -22,8 +22,9 @@ the "no OS packages at runtime" promise this whole project exists for.
 ```
 internal/l1            outer .out XOR cipher (known-plaintext attack)
 internal/kernelpayload  flatkc -> decompressed kernel bytes
-internal/rootfscrypto   seed/RSA-key scanner + all rootfs.gz body ciphers
-internal/diskimage      read-only ext2/ext3 (MBR-stripped partition -> files)
+internal/rootfscrypto   seed/RSA-key scanner + implemented rootfs body ciphers
+internal/qcow2          read-only selected qcow2 v2/v3 layouts
+internal/diskimage      read-only ext2/ext3/ext4 filesystem paths
 internal/archive        tar/gzip/xz unpacking (stdlib + pure-Go xz)
 internal/pkcs7          PKCS#7 SignedData parse + detached-signature verify
 internal/configsecret   config-backup ENC secret decrypt
@@ -31,11 +32,11 @@ cmd/fortitool           CLI wiring
 ```
 
 Every `internal/*` package is self-contained and has its own `_test.go`
-using synthetic fixtures built in-test (hand-rolled ext2 images, locally
-generated certs, round-trip crypto vectors) — never real firmware. Don't
-add a dependency on real firmware/config samples to any test; if you need
-to validate against real data, do that manually and note the result in a
-commit message or the README's coverage table, not in `go test`.
+using synthetic fixtures built in-test (hand-rolled filesystem images, locally
+generated certs, round-trip crypto vectors) — never real firmware. Do not add a
+dependency on firmware or configuration samples to any test. Follow
+CONTRIBUTING.md when describing evidence, and do not turn an unreviewable
+observation into a public compatibility claim.
 
 ## Conventions
 
@@ -54,8 +55,8 @@ commit message or the README's coverage table, not in `go test`.
   worked-example help text (not just a flag listing) and uses
   `flag.ContinueOnError` so `-h`/`--help` exits 0. Match that pattern for
   any new subcommand — this CLI is meant to be self-documenting enough
-  that an agent invoking it blind (no source access) can use it correctly
-  from `--help` alone.
+  that a caller without source access can use it correctly from `--help`
+  alone.
 - Prefer extending the auto-detection (the seed/RSA scanner in
   `internal/rootfscrypto`, the layout detection in `internal/configsecret`)
   over adding a version/model/architecture flag. The entire point of this
@@ -66,7 +67,7 @@ commit message or the README's coverage table, not in `go test`.
 
 This repo is also a Claude Code plugin marketplace: `.claude-plugin/marketplace.json`
 at the root lists one plugin sourced from `./plugin` (kept separate from
-the Go module and this file on purpose -- ships only what an agent needs
+the Go module and this file on purpose -- ships only what a caller needs
 to *use* the built binary, not develop it). `plugin/skills/fortios-firmware/SKILL.md`
 teaches that. If you change the CLI's command surface, update the skill's
 command table too. Validate with:

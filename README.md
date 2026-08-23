@@ -189,10 +189,10 @@ anything you don't own or have explicit authorization to test.
 
 ## Contributing
 
-Issues and PRs welcome, especially real-firmware validation of the
-not-yet-verified paths in the table above (7.6.x, 8.0, x86_64 builds,
-qcow2 VM images). Run `go build ./... && go vet ./... && go test ./...`
-before submitting.
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md)
+for generated-fixture rules, required checks, and evidence labels. Do not
+commit or attach firmware, configuration backups, extracted payloads, keys,
+secrets, or identifying logs.
 
 ## License
 
