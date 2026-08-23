@@ -15,25 +15,18 @@ import (
 
 const configHelp = `fortitool config decrypt -- decrypt a FortiOS config-backup 'ENC' secret
 
-FortiOS config backups embed secrets (passwords, PSKs, certificate
-passphrases) as 'set <field> ENC <base64>' lines. This decrypts one such
-base64 blob, auto-detecting the crypto era:
+FortiOS config backups may embed secrets as 'set <field> ENC <base64>'
+lines. This command decrypts one such base64 blob using either of two known
+key families:
 
-  - pre-7.4: legacy hardcoded AES-128-CBC key from CVE-2019-6693 ("Mary
-    had a littl"). Contrary to the commonly repeated belief that this key
-    was rotated at FortiOS 6.2, it was NOT -- that belief conflates it
-    with a separate, opt-in whole-backup-file passphrase feature
-    ('private-data-encryption'). It still works through at least 7.2.3.
-  - >=7.4 (build 2731): AES-256-CBC with a hardcoded key (reverse
-    engineered from the init monolith; blobs from this era carry an
-    unencrypted 8-byte "Yf267vE@" trailer that keys the detection).
+  - legacy AES-128-CBC key published with CVE-2019-6693
+  - AES-256-CBC family selected by an unencrypted eight-byte trailer
 
-Two blob layouts are auto-detected within each era:
+Two blob layouts are auto-detected within each family:
   - cert-fixed144: certificate/PKI password fields, a fixed 144-byte
-    zero-padded buffer. Validated against real device data.
+    zero-padded buffer.
   - pkcs7-variable: ordinary short admin/user passwords, standard
-    PKCS#7-padded ciphertext. Less thoroughly validated -- treat results
-    from this path with more caution.
+    PKCS#7-padded ciphertext.
 
 USAGE
   fortitool config decrypt --stdin
@@ -48,6 +41,9 @@ USAGE
 FLAGS
   --stdin       read one base64 ciphertext from standard input
   --file FILE   read one base64 ciphertext from FILE
+
+  Input is limited to 1 MiB, trimmed at its ends, and rejected if empty or
+  if internal whitespace remains.
 
 EXAMPLES
   fortitool config decrypt --stdin < ciphertext.txt

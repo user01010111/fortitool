@@ -9,7 +9,7 @@
     {
       "name": "fortitool",
       "source": "./plugin",
-      "description": "Decrypt and unpack FortiOS firmware end-to-end - outer cipher, every known rootfs.gz crypto scheme auto-detected, ext3, tar/xz, PKCS#7 signatures, config secrets. One static Go binary, no OS deps.",
+      "description": "Decrypt and unpack supported FortiOS firmware layers with auto-detected crypto and disk layouts, confined tar/XZ extraction, PKCS#7 integrity checks, and config-secret decryption.",
       "version": "0.1.0",
       "license": "MIT",
       "author": {

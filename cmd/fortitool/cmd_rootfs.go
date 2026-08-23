@@ -21,20 +21,16 @@ func cmdRootfs(ctx context.Context, args []string) error {
 	out := fs.String("o", "rootfs.gz.dec", "output file")
 	showKeys := fs.Bool("show-keys", false, "print recovered key material")
 	fs.Usage = func() {
-		fmt.Fprint(os.Stderr, `fortitool rootfs -- decrypt rootfs.gz, any known FortiOS era, auto-detected
+		fmt.Fprint(os.Stderr, `fortitool rootfs -- decrypt rootfs.gz using an implemented format
 
-Every FortiOS rootfs.gz crypto scheme from 7.4.1 through 8.0 hides a
-32-byte seed and a 270-byte obfuscated RSA public key somewhere in the
-kernel (flatkc), used to unwrap a per-image AES/RC4 key carried in
-rootfs.gz's own trailing 256-byte signature. This command scans for that
-material WITHOUT disassembly (no objdump/miasm/Ghidra needed) by
-exploiting that the recovered key always decrypts to a known ASN.1 DER
-prefix, covering two obfuscation families and picks whichever body cipher
-(AES-CTR / FORT-RC4 / modified-RC4) actually produces a valid gzip stream
--- no version or CPU architecture flag required.
+Implemented encrypted rootfs paths use a 32-byte seed and a 270-byte
+obfuscated RSA public key from the kernel payload to unwrap a per-image
+AES/RC4 key. This command scans candidate material without disassembly,
+checks the expected ASN.1 DER prefix, and tries implemented AES-CTR,
+FORT-RC4, and modified-RC4 body paths. No version or CPU architecture flag
+is required.
 
-Pre-7.4.1 images have NO rootfs encryption (plain gzip+cpio/tar); that
-case is detected and passed through unchanged.
+An already-plain gzip payload is detected, validated, and passed through.
 
 USAGE
   fortitool rootfs [-o FILE] <flatkc> <rootfs.gz>
@@ -53,8 +49,9 @@ EXAMPLE
 
 OUTPUT
   Prints which crypto family/cipher matched and whether the embedded
-  SHA-256 hash check passed, then writes the decrypted rootfs.gz (still
-  gzip-compressed tar -- pipe it to 'fortitool unpack' to extract it).
+  SHA-256 hash check passed, then writes the decrypted body. The result may
+  be a gzip-wrapped tar or an XZ-compressed ext filesystem. This command does
+  not extract it; use 'fortitool decrypt' for the supported full pipeline.
   The standalone decrypted file is private by default (mode 0600).
 
 EXIT CODES

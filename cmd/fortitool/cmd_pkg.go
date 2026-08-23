@@ -19,12 +19,9 @@ import (
 
 const pkgHelp = `fortitool pkg -- inspect FortiGuard sub-component PKCS#7 signatures
 
-FortiOS ships IPS/AV engines and rule databases as a payload file plus a
-detached ".x" PKCS#7 SignedData signature wrapper (e.g. libips.so.new +
-libips.so.new.x), typically dual-signed (an internal Fortinet PKI chain
-and a public DigiCert code-signing chain -- two independent SignerInfo
-entries). This replaces 'openssl pkcs7 -print_certs' / 'asn1parse' /
-'smime -verify' with a pure-Go parser and verifier.
+Some FortiGuard components use a payload file plus a detached ".x" PKCS#7
+SignedData wrapper. The wrapper may contain more than one SignerInfo. This
+command provides a pure-Go parser and detached-signature integrity check.
 
 SUBCOMMANDS
   fortitool pkg inspect [--content <payload>] <sig.x>

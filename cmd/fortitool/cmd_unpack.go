@@ -20,9 +20,8 @@ func cmdUnpack(_ context.Context, args []string) error {
 
 Format is auto-detected from the filename extension, falling back to
 sniffing the gzip magic bytes, falling back to assuming plain tar. This
-is a generic utility for the tar/xz archives found inside a decrypted
-FortiOS rootfs (bin.tar.xz, usr.tar.xz, migadmin.tar.xz, ...) and for
-datafs.tar.gz, but works on any gzip+tar / xz+tar file. Symlinks are
+accepts tar, gzip-wrapped tar, and XZ-wrapped tar inputs such as archives
+found inside a decrypted FortiOS rootfs. Symlinks are
 confined to the extraction tree (absolute archive targets are safely
 rebased within it); tar entries containing ".." path components are
 rejected rather than extracted.

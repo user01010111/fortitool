@@ -13,8 +13,8 @@ import (
 	"github.com/mosajjal/fortitool/internal/l1"
 )
 
-// gunzipOuter decompresses the outer gzip wrapper every .out firmware file
-// carries, tolerating trailing garbage the way `gunzip --force` does.
+// gunzipOuter decompresses a gzip-wrapped .out image, tolerating trailing
+// installer data the way `gunzip --force` does.
 func gunzipOuter(data []byte) ([]byte, error) {
 	r, err := gzip.NewReader(bytes.NewReader(data))
 	if err != nil {
@@ -44,16 +44,13 @@ func cmdL1(ctx context.Context, args []string) error {
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, `fortitool l1 -- decrypt the outer FortiOS ".out" firmware container
 
-Every FortiOS .out image (v6.x through 8.0, every product line) uses the
-same outer scheme: a 512-byte-block XOR chain with a 32-byte alphanumeric
-key that resets to IV=0xFF at every block boundary. This command recovers
-the key live via a known-plaintext attack (32 NUL bytes are known to sit at
-offset 48 of the cleartext header) and decrypts the whole image -- no fixed
-key list needed, no version/model argument needed. Some images ship
-already cleartext at this layer; that's detected and handled too.
+This command implements a 512-byte-block XOR chain with a 32-byte
+alphanumeric key that resets to IV=0xFF at each block boundary. It recovers
+a candidate key with the known 32-NUL plaintext at cleartext offset 48 and
+also detects already-cleartext input. It does not need a fixed key list or
+version/model argument.
 
-Input is the RAW .out file as downloaded (still gzip-wrapped) -- this
-command gunzips it internally first.
+Input is a raw .out file. A gzip wrapper is removed when present.
 
 USAGE
   fortitool l1 [-o FILE] <image.out>
@@ -63,17 +60,16 @@ FLAGS
   --show-keys  print recovered key material (redacted by default)
 
 EXAMPLES
-  fortitool l1 -o image.img FWF_60E-v7.4.11-build2878-FORTINET.out
-  fortitool l1 FWF_60E-v7.4.11-build2878-FORTINET.out
-      -> writes FWF_60E-v7.4.11-build2878-FORTINET.out.decrypted
+  fortitool l1 -o image.img image.out
+  fortitool l1 image.out
+      -> writes image.out.decrypted
 
 OUTPUT
   Reports whether a key was recovered (or the image was already cleartext),
   then writes the decrypted image with private mode 0600. Use --show-keys only
   in a suitably protected diagnostic session. The decrypted image still
-  contains a raw MBR + ext3 volume -- use 'fortitool decrypt' for the full
-  pipeline through to an unpacked rootfs, or read the ext3 volume yourself
-  starting at byte offset 512.
+  contains the decrypted disk payload; use 'fortitool decrypt' for supported
+  volume discovery and rootfs extraction.
 
 EXIT CODES
   0  decrypted successfully (or was already cleartext)

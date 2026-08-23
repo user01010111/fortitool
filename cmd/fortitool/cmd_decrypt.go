@@ -26,19 +26,17 @@ func cmdDecrypt(ctx context.Context, args []string) error {
 	fs.Usage = func() {
 		fmt.Fprint(os.Stderr, `fortitool decrypt -- full pipeline: raw .out -> unpacked rootfs, one command
 
-Runs the whole chain in order, auto-detecting the crypto era at each
-layer (no version/model/architecture flag needed):
+Runs the implemented chain in order, auto-detecting supported crypto and
+layout variants (no version/model/architecture flag needed):
   1. gunzip the outer .out wrapper
   2. L1 XOR decrypt (known-plaintext attack, or detect already-cleartext)
-  3. locate the FORTIOS volume -- appliance images (MBR + ext3 @512),
-     VM/KVM images (qcow2 disk with partitioned ext filesystems), and
-     fixed-offset layouts (e.g. FortiManager @0x400000) are all handled,
-     pure Go, no mount/debugfs/7z
+  3. search MBR partitions, a raw filesystem at byte offset 512, selected
+     fixed offsets, and supported qcow2 partitions for an ext filesystem
   4. locate flatkc + rootfs.gz, extract datafs.tar.gz/devicetree.dtb/etc
      alongside them if present
-  5. decrypt rootfs.gz (any known FortiOS 7.4.x-8.0 scheme)
-  6. unpack the rootfs payload -- gzip tar (<=7.6) or xz-compressed ext4
-     filesystem image (8.0 VM) -- then merge in any nested bin.tar.xz/
+  5. decrypt rootfs.gz using the implemented seed/RSA and body-cipher paths
+  6. unpack a gzip-wrapped tar or XZ-compressed ext filesystem, then merge
+     in any nested bin.tar.xz/
      usr.tar.xz/migadmin.tar.xz/node-scripts.tar.xz members, then unpack
      datafs.tar.gz if present
 
@@ -51,7 +49,7 @@ FLAGS
   --show-keys   print recovered key material (redacted by default)
 
 EXAMPLE
-  fortitool decrypt -o work/v7411 FWF_60E-v7.4.11-build2878-FORTINET.out
+  fortitool decrypt -o work/image image.out
 
 OUTPUT LAYOUT (under OUTDIR)
   flatkc, rootfs.gz.dec, datafs.tar.gz, devicetree.dtb, ...  (raw extracted files)
@@ -243,7 +241,7 @@ func extractDatafs(outputDir string) (bool, error) {
 }
 
 // openVolume locates a readable ext filesystem inside a decrypted firmware
-// image, handling every known on-disk layout:
+// image across the implemented on-disk layouts:
 //
 //   - qcow2 VM disks (FortiGate/FortiManager VM .out payloads): the guest
 //     disk is exposed read-only via internal/qcow2, then scanned for ext
