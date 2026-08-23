@@ -68,7 +68,8 @@ func TestCmdPkgInspectRejectsExplicitEmptyContent(t *testing.T) {
 			_, stderr, err := captureCommandOutput(t, func() error {
 				return cmdPkgInspect(test.args)
 			})
-			if err == nil || !strings.Contains(err.Error(), "--content requires a non-empty path") {
+			var usage *usageError
+			if err == nil || !errors.As(err, &usage) || !strings.Contains(err.Error(), "--content requires a non-empty path") {
 				t.Fatalf("cmdPkgInspect error = %v, want explicit empty content usage error", err)
 			}
 			if !strings.Contains(stderr, "fortitool pkg inspect [--content <payload>] <sig.x>") {
