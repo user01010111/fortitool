@@ -5,11 +5,12 @@ import (
 	"encoding/binary"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
 func TestValidateEntryName(t *testing.T) {
-	for _, name := range []string{"", ".", "..", "../escape", "dir/file", `dir\\file`, "nul\x00name"} {
+	for _, name := range []string{"", ".", "..", "../escape", "dir/file", `dir\\file`, "nul\x00name", strings.Repeat("x", 256)} {
 		if err := validateEntryName(name); err == nil {
 			t.Errorf("validateEntryName(%q) succeeded", name)
 		}
@@ -110,6 +111,34 @@ func TestExtractAllRebasesAbsoluteSymlink(t *testing.T) {
 	}
 	if target != "small.txt" {
 		t.Fatalf("rebased target = %q", target)
+	}
+}
+
+func TestExtractAllRebasesRepeatedSymlinkPerPath(t *testing.T) {
+	img := fakeExt2(t)
+	addFastSymlink(t, img, "root-link", "/small.txt")
+	addFixtureDirectoryEntry(t, img, subDirBlock, 7, 7, "deep-link")
+	fs, err := Open(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(t.TempDir(), "output")
+	if err := fs.ExtractAll(dest); err != nil {
+		t.Fatal(err)
+	}
+	rootTarget, err := os.Readlink(filepath.Join(dest, "root-link"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rootTarget != "small.txt" {
+		t.Fatalf("root symlink target = %q, want %q", rootTarget, "small.txt")
+	}
+	deepTarget, err := os.Readlink(filepath.Join(dest, "subdir", "deep-link"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deepTarget != "../small.txt" {
+		t.Fatalf("nested symlink target = %q, want %q", deepTarget, "../small.txt")
 	}
 }
 
